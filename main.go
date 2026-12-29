@@ -7,8 +7,9 @@ import (
 	"log"
 	"os"
 	"slices"
-	"time"
 
+	"github.com/emzm17/drainer/internal/calculations"
+	"github.com/emzm17/drainer/internal/metrics"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
@@ -23,7 +24,7 @@ type NodePool struct {
 }
 
 func main() {
-	start := time.Now()
+	// start := time.Now()
 	logger := log.New(os.Stdout, "[drainer]", log.LstdFlags|log.Lmsgprefix)
 
 	clientset, err := newKubernetesClient()
@@ -31,31 +32,60 @@ func main() {
 		logger.Fatalf("Failed to create kubernetes client: %v", err)
 	}
 
-	nodes, err := listAllNodeForApps(clientset)
+	metricsset, err := newMetricsClient()
 	if err != nil {
-		logger.Fatalf("Failed to get application nodepools: %v", err)
+		logger.Fatalf("Failed to create kubernetes metrics client: %v", err)
 	}
 
-	nodesListWithMetrics, err := GetNodePoolTop()
+	// nodes, err := listAllNodeForApps(clientset)
+	// if err != nil {
+	// 	logger.Fatalf("Failed to get application nodepools: %v", err)
+	// }
+
+	// nodesListWithMetrics, err := GetNodePoolTop()
+	// if err != nil {
+	// 	logger.Fatalf("Failed to get list nodepool with metrics %v", err)
+	// }
+
+	// var newNodeslist []NodePool
+
+	// for _, node := range nodesListWithMetrics {
+	// 	found := slices.ContainsFunc(nodes.Items, func(n v1.Node) bool {
+	// 		return n.Name == node.Name
+	// 	})
+	// 	if found {
+	// 		newNodeslist = append(newNodeslist, NodePool{
+	// 			Name:     node.Name,
+	// 			CPUMilli: node.CPUMilli,
+	// 			MemBytes: node.MemBytes,
+	// 		})
+	// 	}
+	// }
+	// slices.Sort
+
+	cpuHistory := calculations.NewMovingAverage(30)
+	memoryHistory := calculations.NewMovingAverage(30)
+
+	nodes, err := metrics.Collect(context.Background(), clientset, metricsset)
 	if err != nil {
-		logger.Fatalf("Failed to get list nodepool with metrics %v", err)
+		logger.Fatalf("Failed to collect current node metrics: %v", err)
 	}
 
-	var newNodeslist []NodePool
-
-	for _, node := range nodesListWithMetrics {
-		found := slices.ContainsFunc(nodes.Items, func(n v1.Node) bool {
-			return n.Name == node.Name
-		})
-		if found {
-			newNodeslist = append(newNodeslist, NodePool{
-				Name:     node.Name,
-				CPUMilli: node.CPUMilli,
-				MemBytes: node.MemBytes,
-			})
-		}
+	// Add CPU and memory samples
+	for _, node := range nodes {
+		cpuHistory.Add(node.Name, node.CPUUsage)
+		memoryHistory.Add(node.Name, node.MemoryUsage)
 	}
-	slices.Sort
+
+	// Calculate moving averages
+	for i := range nodes {
+		nodes[i].CPUUsage = cpuHistory.Average(nodes[i].Name)
+		nodes[i].MemoryUsage = memoryHistory.Average(nodes[i].Name)
+	}
+
+	candidates := calculations.Threshold(nodes, 30, 40)
+
+	fmt.Println("Underutilized nodes:", candidates)
 
 }
 
