@@ -55,6 +55,7 @@ func main() {
 			})
 		}
 	}
+	slices.Sort
 
 }
 
