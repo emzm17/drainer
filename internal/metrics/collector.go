@@ -18,13 +18,18 @@ type NodeUsage struct {
 	MemoryCapacity float64
 }
 
-func Collect(ctx context.Context, kubeclient *kubernetes.Clientset, metricsclient *metricsclient.Clientset) ([]NodeUsage, error) {
-	nodeMetrics, err := metricsclient.MetricsV1beta1().NodeMetricses().List(ctx, metav1.ListOptions{})
+// This function is for collecting the metrics of the nodes and returning the NodeUsage struct
+// NodeUsage struct contains the name of the node, the CPU usage, the memory usage, the CPU capacity, and the memory capacity.
+func Collect(ctx context.Context, kubeclient *kubernetes.Clientset, metricsclient *metricsclient.Clientset, labelSelector string) ([]NodeUsage, error) {
+	// Only nodes matching labelSelector are collected.
+	listOpts := metav1.ListOptions{LabelSelector: labelSelector}
+
+	nodeMetrics, err := metricsclient.MetricsV1beta1().NodeMetricses().List(ctx, listOpts)
 	if err != nil {
 		return nil, fmt.Errorf("Failed to get list nodes with metrics: %w", err)
 	}
 
-	node, err := kubeclient.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+	node, err := kubeclient.CoreV1().Nodes().List(ctx, listOpts)
 	if err != nil {
 		return nil, fmt.Errorf("Failed to get list nodes: %w", err)
 	}

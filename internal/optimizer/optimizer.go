@@ -41,3 +41,40 @@ func SelectNodeToDrain(
 	}
 	return selected
 }
+
+// BuildDestinationNodes converts non-candidate nodes into DestinationNodes with available capacity.
+func BuildDestinationNodes(
+	allNodes []metrics.NodeUsage,
+	candidates []metrics.NodeUsage,
+) []calculations.DestinationNode {
+	candidateSet := make(map[string]struct{}, len(candidates))
+	for _, c := range candidates {
+		candidateSet[c.Name] = struct{}{}
+	}
+
+	var destinations []calculations.DestinationNode
+	for _, node := range allNodes {
+		if _, isCandidate := candidateSet[node.Name]; isCandidate {
+			continue
+		}
+
+		availCPU := node.CPUCapacity * (1 - node.CPUUsage/100)
+		availMem := node.MemoryCapacity * (1 - node.MemoryUsage/100)
+
+		if availCPU < 0 {
+			availCPU = 0
+		}
+		if availMem < 0 {
+			availMem = 0
+		}
+
+		destinations = append(destinations, calculations.DestinationNode{
+			Name:            node.Name,
+			AvailableCPU:    availCPU,
+			AvailableMemory: availMem,
+			Pods:            []string{},
+		})
+	}
+
+	return destinations
+}
