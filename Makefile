@@ -1,6 +1,6 @@
 
 APP_NAME := drainer
-DOCKER_IMAGE := $(APP_NAME):latest
+DOCKER_IMAGE := $(APP_NAME):v1.0.0
 MAIN_PATH := ./cmd/drainer
 
 .PHONY: all build run test clean docker-build docker-run tidy deps
