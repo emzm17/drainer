@@ -1,7 +1,9 @@
 
 APP_NAME := drainer
-DOCKER_IMAGE := $(APP_NAME):v1.0.0
+VERSION := v1.0.0
+DOCKER_IMAGE := $(APP_NAME):$(VERSION)
 MAIN_PATH := ./cmd/drainer
+REPO_NAME:= emzm17/${APP_NAME}:$(VERSION)
 
 .PHONY: all build run test clean docker-build docker-run tidy deps
 
@@ -47,3 +49,8 @@ fmt:
 # Run static analysis
 vet:
 	go vet ./...
+
+# Push Docker image to your repo
+docker-push:
+	docker tag $(DOCKER_IMAGE) $(REPO_NAME) && \
+	docker push $(REPO_NAME)
