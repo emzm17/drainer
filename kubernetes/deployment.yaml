@@ -1,0 +1,30 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: drainer
+  namespace: default
+  labels:
+    app: drainer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: drainer
+  template:
+    metadata:
+      labels:
+        app: drainer
+    spec:
+      serviceAccountName: drainer
+      containers:
+        - name: drainer
+          image: docker.io/emzm17/drainer:v1.0.0
+          imagePullPolicy: Always
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

@@ -1,6 +1,8 @@
 package optimizer
 
 import (
+	"fmt"
+
 	"github.com/emzm17/drainer/internal/calculations"
 	"github.com/emzm17/drainer/internal/metrics"
 )
@@ -29,6 +31,9 @@ func SelectNodeToDrain(
 		)
 		trailNodes := cloneNodes(destinationNodes)
 
+		fmt.Printf("\nCandidate: %s\n", candidate.Name)
+		fmt.Printf("Pods to migrate: %+v\n", trailPods)
+		fmt.Printf("Destination nodes: %+v\n", trailNodes)
 		_, canFit := calculations.FirstFitDecreasing(
 			trailPods, trailNodes,
 		)
