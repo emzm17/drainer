@@ -21,7 +21,7 @@ func CollectPodsByNode(ctx context.Context, clientset *kubernetes.Clientset) (
 	podByNode := make(map[string][]calculations.PodRequest)
 
 	for _, pod := range pods.Items {
-		if pod.Spec.NodeName == "" || isEvicted(pod) {
+		if pod.Spec.NodeName == "" || !shouldEvict(pod) {
 			continue
 		}
 

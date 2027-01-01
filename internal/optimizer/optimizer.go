@@ -55,10 +55,12 @@ func BuildDestinationNodes(
 	candidateSet := make(map[string]struct{}, len(candidates))
 	for _, c := range candidates {
 		candidateSet[c.Name] = struct{}{}
+		fmt.Printf("candidate node that is already to be drain: %s", c.Name)
 	}
 
 	var destinations []calculations.DestinationNode
 	for _, node := range allNodes {
+		fmt.Printf("all nodes scanning before, decicde %s", node.Name)
 		if _, isCandidate := candidateSet[node.Name]; isCandidate {
 			continue
 		}
